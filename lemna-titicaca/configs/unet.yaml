@@ -1,0 +1,29 @@
+# Nivel 3 — U-Net por parche (Notebook 06, opcional en Colab)
+model: "unet"
+
+unet:
+  enabled: false                # se activa solo si N2 cierra antes del fin de S5 (o ENABLE_UNET=1)
+  architecture: "Unet"
+  encoder_name: "resnet18"
+  encoder_weights: "imagenet"
+  in_channels: 6                # p. ej. B03, B04, B08, B8A, B11, FAI
+  input_layers: ["B03", "B04", "B08", "B8A", "B11", "FAI"]
+  num_classes: 4
+  ignore_index: 255
+
+patches:
+  patch_size: 64
+  stride: 32
+  min_labeled_fraction: 0.05
+
+training:
+  batch_size: 16
+  epochs: 40
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  early_stopping_patience: 8
+  augmentation:
+    horizontal_flip: true
+    vertical_flip: true
+    random_rotate_90: true
+  checkpoint_dir: "models/N3"
