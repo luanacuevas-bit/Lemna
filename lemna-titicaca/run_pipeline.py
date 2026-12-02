@@ -40,11 +40,12 @@ def execute_stage_notebooks(
     dry_run: bool = False,
 ) -> None:
     """Ejecuta en orden la lista de notebooks de una etapa usando papermill."""
-    output_dir.mkdir(parents=True, exist_ok=True)
     if dry_run:
         for nb_str in notebook_paths:
             print(f"[DRY-RUN] {nb_str} -> {output_dir / Path(nb_str).name}")
         return
+
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     import papermill as pm
 
