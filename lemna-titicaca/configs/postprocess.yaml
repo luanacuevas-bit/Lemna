@@ -1,12 +1,8 @@
-# Postproceso de máscaras a polígonos con atributos (Notebook 07)
+# Postproceso de máscaras a polígonos con atributos (Notebook 08)
+experiment_name: postprocess_default
 postprocess:
-  target_class: 1               # 1 = lemna
-  morphology:
-    opening_radius: 1           # disco/cuadrado en píxeles (elimina ruido aislado)
-    closing_radius: 1           # cierra huecos pequeños dentro de manchas
-  min_area_pixels: 4            # 4 píxeles a 10 m = 400 m2 = 0.04 ha
-  connectivity: 8               # 4 u 8 vecinos para componentes conexos
-  watershed_split: false        # opcional: separar parches en contacto por picos de FAI
-  density_fai_thresholds:
-    densa_min: 0.08             # FAI >= 0.08 -> "densa", menor -> "dispersa"
-  simplify_tolerance_m: 5.0     # solo para exportación ligera a mapa web
+  opening_radius_px: 1
+  closing_radius_px: 1
+  min_object_area_m2: 400.0
+  connectivity: 8
+  fai_dense_min: 0.08

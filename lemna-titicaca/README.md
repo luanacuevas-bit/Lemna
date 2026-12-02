@@ -1,41 +1,28 @@
-# Lemna Titicaca — Detección y Segmentación con Sentinel-2
+# Lemna Titicaca — Arquitectura de Obtención de Datos y Entrenamiento
 
-Flujo reproducible 100% open source para detectar, segmentar y cuantificar cobertura de *Lemna* (lenteja de agua) en la Bahía Interior de Puno y la desembocadura del río Coata (Lago Titicaca), siguiendo estrictamente la arquitectura definida en `ARQUITECTURA_DESARROLLO.md`.
+Proyecto reproducible 100% open source para detección y segmentación de *Lemna* en la Bahía de Puno y la desembocadura del río Coata (Lago Titicaca) con Sentinel-2 L2A, implementado estrictamente según `ARQUITECTURA_DESARROLLO.md`.
 
-## Principios de arquitectura
-- **Notebooks delgados, `src/lemna/` grueso:** toda la lógica vive en `src/lemna/`; los notebooks (`00`–`10`) solo parametrizan, orquestan y visualizan.
-- **Configuración externa:** AOI, fechas, umbrales e hiperparámetros en `configs/*.yaml`.
-- **Trazabilidad de experimentos:** cada ejecución crea un *run* en `results/runs/<run_id>/` y registra una fila en `results/experiments.csv`.
-- **Tres niveles progresivos:**
-  - **N1 (`03_indices_umbral`):** línea base por umbrales (`FAI`, `NDVI`, `NDAVI`).
-  - **N2 (`05_entrenamiento_rf`):** clasificación por píxel (`Random Forest` / `XGBoost`) con `GroupKFold` espacial y split anti-fuga congelado (`split.json`).
-  - **N3 (`06_entrenamiento_unet`, opcional):** U-Net por parches `64×64` en Colab GPU (`ENABLE_UNET=1`).
-
-## Instalación rápida
+## Instalación
 
 ```bash
-# Con conda/mamba
 conda env create -f environment.yml
 conda activate lemna-titicaca
-pip install -e ".[dev]"
-
-# Configurar hooks de pre-commit (nbstripout + ruff)
-pre-commit install
+make setup
 ```
 
 ## Ejecución del pipeline
 
 ```bash
-make data        # 01_descarga -> 02_preprocesamiento
-make baseline    # 03_indices_umbral (run N1)
-make train       # 04_dataset_etiquetas -> 05_entrenamiento_rf (run N2; añadir ENABLE_UNET=1 para N3)
-make evaluate    # 07_postproceso_poligonos -> 08_evaluacion_validacion
-make report      # 09_series_temporales -> 10_mapa_web_figuras
-make test        # pruebas unitarias de src/lemna/
+make data        # 01_download_s2 -> 02_preprocess_scenes -> 03_compute_indices
+make baseline    # 04_threshold_baseline (run n1)
+make dataset     # 05_build_dataset (pixels, patches, split.json)
+make train       # 06_train_pixel_model (run n2; añadir ENABLE_UNET=1 para 07_train_unet)
+make evaluate    # 08_postprocess_polygons -> 09_evaluate_models -> results/final/
+make timeseries  # 10_coverage_timeseries
+make test        # pytest + ruff
 ```
 
-En Windows sin `make`, usar directamente:
-
-```powershell
-python run_pipeline.py --stage all --dry-run
-```
+## Convenciones clave
+- Identificadores y archivos en inglés (`snake_case`); docstrings NumPy y Markdown en español.
+- Configuración externa y tipada en `configs/*.yaml` → `src/lemna/config.py`.
+- Todos los runs dejan carpeta propia en `results/runs/<run_id>/` y fila en `results/experiments.csv`.

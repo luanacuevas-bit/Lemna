@@ -1,33 +1,13 @@
-# Configuración de preprocesamiento (Notebook 02)
+# Parámetros de preprocesamiento (Notebook 02)
+experiment_name: preprocess_scenes
 preprocess:
-  stac_api_url: "https://planetarycomputer.microsoft.com/api/stac/v1"
-  collection: "sentinel-2-l2a"
-  max_scene_cloud_pct: 30
-  max_aoi_cloud_pct: 20
-
-  # Corrección radiométrica Sentinel-2 L2A (Baseline >= 04.00 introduce offset -1000)
-  radiometry:
-    scale_factor: 10000.0
-    baseline_0400_date: "2022-01-25"
-    baseline_0400_offset: -1000.0
-    clip_min: 0.0
-    clip_max: 1.0
-
-  # Máscara de nubes y sombras desde banda SCL de Sen2Cor
-  # 3=sombra nube, 8=nube prob media, 9=nube prob alta, 10=cirrus
-  cloud_mask:
-    scl_invalid_classes: [0, 1, 3, 8, 9, 10]
-    dilate_pixels: 1
-
-  # Máscara de agua (JRC GSW o polígono actualizado + refinamiento MNDWI)
-  water_mask:
-    source: "jrc_or_mndwi"      # opciones: "jrc", "polygon", "mndwi", "jrc_or_mndwi"
-    jrc_occurrence_min_pct: 20
-    mndwi_threshold: 0.0
-    shore_buffer_m: 10          # erosión de orilla en metros (0 para desactivar)
-    polygon_path: "data/external/bahia_puno_water.geojson"
-
-  # Remuestreo de bandas 20 m -> 10 m
-  resampling:
-    continuous: "bilinear"
-    categorical: "nearest"
+  scl_invalid_classes: [3, 8, 9, 10]
+  cloud_dilation_px: 1
+  water_mask_source: jrc_gsw
+  jrc_occurrence_min_pct: 20.0
+  mndwi_water_threshold: 0.0
+  shore_buffer_m: 30.0
+  min_valid_water_fraction: 0.70
+  baseline_0400_date: "2022-01-25"
+  baseline_0400_offset: -1000.0
+  reflectance_scale: 10000.0

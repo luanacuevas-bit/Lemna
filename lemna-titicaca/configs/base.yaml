@@ -1,54 +1,14 @@
-# Configuración base del proyecto Lemna Titicaca
+# Configuración base compartida por todas las etapas
+experiment_name: base
+random_seed: 42
+
 project:
-  name: "lemna-titicaca"
-  crs: "EPSG:32719"          # UTM Zona 19S (metros)
-  resolution_m: 10           # Grilla fija Sentinel-2 10 m
-  seed: 42
+  name: lemna-titicaca
+  target_crs: EPSG:32719
+  target_resolution_m: 10
+  aoi_filename: puno_bay.geojson
+  colab_drive_root: /content/drive/MyDrive/lemna-titicaca
 
-# Área de interés (Bahía Interior de Puno + Desembocadura del río Coata)
-# Bounding box en WGS84 [min_lon, min_lat, max_lon, max_lat]
-aoi:
-  name: "bahia_puno_coata"
-  bbox_wgs84: [-70.06, -15.88, -69.85, -15.55]
-  subzones:
-    bahia_interior_puno: [-70.05, -15.88, -69.92, -15.77]
-    desembocadura_coata: [-70.01, -15.70, -69.85, -15.55]
-
-# Rango temporal de búsqueda Sentinel-2 L2A
-# Ajustable a 24 meses para mitigar nubosidad dic-mar y evaluar variación interanual
 dates:
-  start: "2024-11-01"
-  end: "2026-11-01"
-  max_cloud_cover_pct: 25
-
-# Bandas Sentinel-2 L2A usadas en el flujo
-bands:
-  native_10m: ["B02", "B03", "B04", "B08"]
-  native_20m: ["B05", "B06", "B07", "B8A", "B11", "B12"]
-  scl: "SCL"
-  all: ["B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A", "B11", "B12"]
-
-# Mapa de clases estándar (Sección 5.2 de ARQUITECTURA_DESARROLLO.md)
-classes:
-  0: "agua"
-  1: "lemna"
-  2: "totora"
-  3: "nube_sombra"
-
-# Rutas relativas a la raíz del proyecto (config.py redirige data/models/runs en Colab)
-paths:
-  data_raw: "data/raw"
-  data_external: "data/external"
-  data_interim: "data/interim"
-  data_processed: "data/processed"
-  data_labels: "data/labels"
-  data_reference: "data/reference"
-  models: "models"
-  results: "results"
-  runs: "results/runs"
-  results_final: "results/final"
-  web: "web"
-
-# Ruta base en Google Drive cuando se ejecuta en Colab
-colab:
-  drive_root: "/content/drive/MyDrive/lemna-titicaca"
+  start_date: "2025-11-01"
+  end_date: "2026-11-01"

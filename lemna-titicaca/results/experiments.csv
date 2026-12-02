@@ -1,1 +1,1 @@
-run_id,fecha,autor,git_commit,nivel,modelo,tag,split_hash,iou_lemna,f1_lemna,area_mae_ha,estado,notas
+run_id,started_at,author,git_commit,level,experiment_name,split_hash,lemna_iou,lemna_f1,area_mae_ha,status,notes
