@@ -58,28 +58,65 @@ def search_s2_items(
     return items
 
 
-def build_s2_catalog(items: Sequence[Any]) -> pd.DataFrame:
-    """Construye la tabla inventario ``s2_catalog.csv`` a partir de ítems STAC.
+def group_items_by_date(items: Sequence[Any]) -> dict[str, list[Any]]:
+    """Agrupa ítems STAC por fecha ISO ``YYYY-MM-DD`` manteniendo orden cronológico."""
+    grouped: dict[str, list[Any]] = {}
+    for item in items:
+        if not item.datetime:
+            continue
+        date_str = item.datetime.strftime("%Y-%m-%d")
+        grouped.setdefault(date_str, []).append(item)
+    return dict(sorted(grouped.items(), key=lambda kv: kv[0]))
 
-    Parameters
-    ----------
-    items : Sequence
-        Lista de ítems STAC devueltos por ``search_s2_items``.
 
-    Returns
-    -------
-    pandas.DataFrame
-        Tabla con fecha ISO, identificador, nubosidad y baseline de procesamiento.
+def build_s2_catalog(items: Sequence[Any] | dict[str, list[Any]]) -> pd.DataFrame:
+    """Construye la tabla inventario ``s2_catalog.csv`` con columnas año/mes/día.
+
+    Acepta tanto una lista de ítems STAC como un diccionario ``{fecha: [items]}``.
     """
-    rows = [
-        {
-            "date": item.datetime.strftime("%Y-%m-%d") if item.datetime else "",
-            "item_id": item.id,
-            "cloud_cover_pct": item.properties.get("eo:cloud_cover"),
-            "platform": item.properties.get("platform"),
-            "mgrs_tile": item.properties.get("s2:mgrs_tile"),
-            "processing_baseline": item.properties.get("s2:processing_baseline"),
-        }
-        for item in items
-    ]
+    if isinstance(items, dict):
+        rows = []
+        for date_str, day_items in sorted(items.items()):
+            year, month, day = (int(p) for p in date_str.split("-"))
+            cloud_vals = [
+                float(it.properties["eo:cloud_cover"])
+                for it in day_items
+                if it.properties.get("eo:cloud_cover") is not None
+            ]
+            rows.append(
+                {
+                    "date": date_str,
+                    "year": year,
+                    "month": month,
+                    "day": day,
+                    "n_tiles": len(day_items),
+                    "tile_cloud_pct": round(float(sum(cloud_vals) / len(cloud_vals)), 2) if cloud_vals else None,
+                    "item_ids": ",".join(it.id for it in day_items),
+                    "platform": day_items[0].properties.get("platform"),
+                    "mgrs_tiles": ",".join(
+                        str(it.properties.get("s2:mgrs_tile", "")) for it in day_items
+                    ),
+                    "processing_baseline": str(day_items[0].properties.get("s2:processing_baseline", "")),
+                }
+            )
+        return pd.DataFrame(rows)
+
+    rows = []
+    for item in items:
+        date_str = item.datetime.strftime("%Y-%m-%d") if item.datetime else ""
+        parts = date_str.split("-")
+        year, month, day = (int(parts[0]), int(parts[1]), int(parts[2])) if len(parts) == 3 else (None, None, None)
+        rows.append(
+            {
+                "date": date_str,
+                "year": year,
+                "month": month,
+                "day": day,
+                "item_id": item.id,
+                "tile_cloud_pct": item.properties.get("eo:cloud_cover"),
+                "platform": item.properties.get("platform"),
+                "mgrs_tile": item.properties.get("s2:mgrs_tile"),
+                "processing_baseline": item.properties.get("s2:processing_baseline"),
+            }
+        )
     return pd.DataFrame(rows)

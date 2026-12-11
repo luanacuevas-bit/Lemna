@@ -28,6 +28,30 @@ def _format_scene_date(scene_date: date | str) -> str:
     return scene_date.isoformat() if isinstance(scene_date, date) else str(scene_date)
 
 
+def _date_subpath(scene_date: date | str) -> Path:
+    """Convierte ``YYYY-MM-DD`` a jerarquía ``YYYY/MM/DD`` para estructurar datos."""
+    iso_str = _format_scene_date(scene_date)
+    parts = iso_str.split("-")
+    if len(parts) == 3 and all(p.isdigit() for p in parts):
+        return Path(parts[0]) / parts[1] / parts[2]
+    return Path(iso_str)
+
+
+def list_scene_dirs(base_dir: Path) -> list[tuple[str, Path]]:
+    """Lista carpetas de escenas soportando jerarquía ``YYYY/MM/DD`` y legado ``YYYY-MM-DD``."""
+    if not base_dir.exists():
+        return []
+    found: dict[str, Path] = {}
+    for path in sorted(base_dir.glob("[0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]")):
+        if path.is_dir():
+            year, month, day = path.parts[-3:]
+            found[f"{year}-{month}-{day}"] = path
+    for path in sorted(base_dir.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]")):
+        if path.is_dir() and path.name not in found:
+            found[path.name] = path
+    return sorted(found.items(), key=lambda item: item[0])
+
+
 @dataclass(frozen=True)
 class ProjectPaths:
     """Rutas canónicas del repositorio y de almacenamiento de datos/runs.
@@ -176,12 +200,12 @@ class ProjectPaths:
         return self.results_dir / "final"
 
     def raw_s2_scene_dir(self, scene_date: date | str) -> Path:
-        """Devuelve la carpeta raw de una escena Sentinel-2 por fecha ISO."""
-        return self.raw_s2_dir / _format_scene_date(scene_date)
+        """Devuelve la carpeta raw de una escena Sentinel-2 organizada en ``YYYY/MM/DD``."""
+        return self.raw_s2_dir / _date_subpath(scene_date)
 
     def interim_scene_dir(self, scene_date: date | str) -> Path:
-        """Devuelve la carpeta interim de una fecha ISO."""
-        return self.interim_dir / _format_scene_date(scene_date)
+        """Devuelve la carpeta interim de una fecha organizada en ``YYYY/MM/DD``."""
+        return self.interim_dir / _date_subpath(scene_date)
 
     def reflectance_path(self, scene_date: date | str) -> Path:
         """Ruta a ``reflectance.tif`` de una fecha ISO."""
