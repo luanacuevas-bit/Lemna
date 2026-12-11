@@ -1,0 +1,8 @@
+# Entorno y editor locales
+.venv
+.venv/
+.vscode/
+lemna-titicaca/.vscode/
+__pycache__/
+*.py[cod]
+.DS_Store

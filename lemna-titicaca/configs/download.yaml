@@ -8,3 +8,4 @@ download:
   include_scl: true
   timeout_s: 60
   max_retries: 3
+  max_workers: 8

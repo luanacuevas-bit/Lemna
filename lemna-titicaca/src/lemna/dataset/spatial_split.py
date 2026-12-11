@@ -42,6 +42,14 @@ class SpatialSplit:
         test_df = labeled_df[labeled_df["split"] == "test"].copy()
         return train_df, test_df
 
+    def split_frames(self, pixels_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        """Aplica la partición y devuelve ``(train_df, val_df, test_df)`` sin fuga espacial."""
+        labeled_df = self.assign_labels(pixels_df)
+        train_df = labeled_df[labeled_df["split"] == "train"].copy()
+        val_df = labeled_df[labeled_df["split"] == "val"].copy()
+        test_df = labeled_df[labeled_df["split"] == "test"].copy()
+        return train_df, val_df, test_df
+
     def assign_labels(self, pixels_df: pd.DataFrame) -> pd.DataFrame:
         """Agrega la columna ``split`` (``train``, ``val``, ``test``) a ``pixels_df``."""
         output_df = pixels_df.copy()

@@ -58,28 +58,47 @@ def search_s2_items(
     return items
 
 
-def build_s2_catalog(items: Sequence[Any]) -> pd.DataFrame:
-    """Construye la tabla inventario ``s2_catalog.csv`` a partir de ítems STAC.
+def group_items_by_date(items: Sequence[Any]) -> dict[str, list[Any]]:
+    """Agrupa ítems STAC por fecha ISO ``YYYY-MM-DD``."""
+    grouped: dict[str, list[Any]] = {}
+    for item in items:
+        date_str = item.datetime.strftime("%Y-%m-%d") if item.datetime else ""
+        if date_str:
+            grouped.setdefault(date_str, []).append(item)
+    return dict(sorted(grouped.items()))
 
-    Parameters
-    ----------
-    items : Sequence
-        Lista de ítems STAC devueltos por ``search_s2_items``.
 
-    Returns
-    -------
-    pandas.DataFrame
-        Tabla con fecha ISO, identificador, nubosidad y baseline de procesamiento.
-    """
+def build_s2_catalog(items_or_grouped: Sequence[Any] | dict[str, list[Any]]) -> pd.DataFrame:
+    """Construye la tabla inventario ``s2_catalog.csv`` a partir de ítems STAC o diccionario por fecha."""
+    if isinstance(items_or_grouped, dict):
+        rows = []
+        for date_str, date_items in sorted(items_or_grouped.items()):
+            first = date_items[0]
+            clouds = [it.properties.get("eo:cloud_cover") for it in date_items if it.properties.get("eo:cloud_cover") is not None]
+            rows.append(
+                {
+                    "date": date_str,
+                    "n_items": len(date_items),
+                    "item_id": first.id,
+                    "tile_cloud_pct": float(max(clouds)) if clouds else None,
+                    "cloud_cover_pct": float(max(clouds)) if clouds else None,
+                    "platform": first.properties.get("platform"),
+                    "mgrs_tile": ",".join(sorted({str(it.properties.get("s2:mgrs_tile", "")) for it in date_items})),
+                    "processing_baseline": first.properties.get("s2:processing_baseline"),
+                }
+            )
+        return pd.DataFrame(rows)
+
     rows = [
         {
             "date": item.datetime.strftime("%Y-%m-%d") if item.datetime else "",
             "item_id": item.id,
+            "tile_cloud_pct": item.properties.get("eo:cloud_cover"),
             "cloud_cover_pct": item.properties.get("eo:cloud_cover"),
             "platform": item.properties.get("platform"),
             "mgrs_tile": item.properties.get("s2:mgrs_tile"),
             "processing_baseline": item.properties.get("s2:processing_baseline"),
         }
-        for item in items
+        for item in items_or_grouped
     ]
     return pd.DataFrame(rows)

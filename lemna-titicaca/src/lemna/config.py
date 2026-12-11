@@ -37,8 +37,8 @@ class ProjectSettings:
 class DateRangeConfig:
     """Ventana temporal de búsqueda en formato ISO 8601."""
 
-    start_date: str = "2025-11-01"
-    end_date: str = "2026-11-01"
+    start_date: str = "2024-01-01"
+    end_date: str = "2026-12-31"
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,7 @@ class DownloadConfig:
     include_scl: bool = True
     timeout_s: int = 60
     max_retries: int = 3
+    max_workers: int = 8
 
 
 @dataclass(frozen=True)

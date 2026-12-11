@@ -11,7 +11,8 @@ from sklearn.metrics import f1_score
 from sklearn.model_selection import GroupKFold
 
 from lemna.config import PixelModelConfig
-from lemna.constants import CLASS_IDS
+from lemna.constants import CLASS_IDS, MASK_NODATA_VALUE
+from lemna.features.feature_matrix import build_feature_matrix
 from lemna.logging_utils import get_logger
 
 logger = get_logger(__name__)
@@ -169,3 +170,59 @@ def predict_pixel_classes(
     """Predice clases sobre ``pixels_df`` aplicando ``pixel_cfg.features``."""
     features_arr = _extract_feature_array(pixels_df, pixel_cfg.features)
     return classifier.predict(features_arr).astype(np.uint8)
+
+
+def predict_pixel_scene(
+    classifier: Any,
+    bands_map: dict[str, np.ndarray],
+    indices_map: dict[str, np.ndarray],
+    water_mask: np.ndarray,
+    cloud_mask: np.ndarray,
+    pixel_cfg: PixelModelConfig,
+    *,
+    texture_layers: tuple[str, ...] = ("B08", "fai"),
+    texture_window_px: int = 3,
+    restrict_lemna_to_water: bool = True,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Segmenta una escena completa en las 4 clases y genera la máscara binaria de Lemna.
+
+    Returns
+    -------
+    tuple of np.ndarray
+        Par ``(class_map, lemna_mask)`` en ``uint8`` con ``MASK_NODATA_VALUE`` (255)
+        en píxeles sin datos o nublados (para ``lemna_mask``).
+    """
+    sample_band = next(iter(bands_map.values()))
+    height, width = sample_band.shape
+    valid_domain = np.isfinite(sample_band) & (cloud_mask == 0)
+
+    class_map = np.full((height, width), MASK_NODATA_VALUE, dtype=np.uint8)
+    lemna_mask = np.full((height, width), MASK_NODATA_VALUE, dtype=np.uint8)
+    class_map[cloud_mask == 1] = CLASS_IDS["cloud_shadow"]
+
+    if not np.any(valid_domain):
+        return class_map, lemna_mask
+
+    feat_df, rows, cols = build_feature_matrix(
+        bands_map,
+        indices_map,
+        valid_domain,
+        texture_layers=texture_layers,
+        texture_window_px=texture_window_px,
+    )
+    finite_mask = np.all(np.isfinite(_extract_feature_array(feat_df, pixel_cfg.features)), axis=1)
+    if not np.any(finite_mask):
+        return class_map, lemna_mask
+
+    feat_clean = feat_df.loc[finite_mask].reset_index(drop=True)
+    rows_clean = rows[finite_mask]
+    cols_clean = cols[finite_mask]
+    preds = predict_pixel_classes(classifier, feat_clean, pixel_cfg)
+
+    class_map[rows_clean, cols_clean] = preds
+    lemna_mask[rows_clean, cols_clean] = 0
+    is_lemna = preds == CLASS_IDS["lemna"]
+    if restrict_lemna_to_water:
+        is_lemna = is_lemna & (water_mask[rows_clean, cols_clean] == 1)
+    lemna_mask[rows_clean[is_lemna], cols_clean[is_lemna]] = 1
+    return class_map, lemna_mask

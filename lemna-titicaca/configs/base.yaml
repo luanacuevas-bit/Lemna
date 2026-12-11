@@ -10,5 +10,5 @@ project:
   colab_drive_root: /content/drive/MyDrive/lemna-titicaca
 
 dates:
-  start_date: "2025-11-01"
-  end_date: "2026-11-01"
+  start_date: "2024-01-01"
+  end_date: "2026-12-31"
